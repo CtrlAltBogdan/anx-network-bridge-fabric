@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "anx_network_bridge",
+  "version": "${version}",
+  "name": "ANX Network Bridge",
+  "description": "Official anx.run agent: player counts, address proofs and vote rewards for your server.",
+  "authors": ["anx.run"],
+  "contact": {
+    "homepage": "https://anx.run/plugins/anx-network-bridge"
+  },
+  "license": "MIT",
+  "environment": "server",
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": ">=1.21", "java": ">=21", "fabric-api": "*" },
+  "jars": [
+    { "file": "META-INF/jars/anx-network-bridge-mc1_21.jar" },
+    { "file": "META-INF/jars/anx-network-bridge-mc26.jar" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "anx_network_bridge_26",
+  "version": "${version}",
+  "name": "ANX Network Bridge (26)",
+  "description": "The part of ANX Network Bridge for Minecraft 26. Loaded from the main jar.",
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": { "server": ["run.anx.bridge.fabric.FabricBridge"] },
+  "depends": { "minecraft": ">=26.1", "java": ">=25", "fabric-api": "*", "anx_network_bridge": "${version}" },
+  "custom": { "modmenu": { "parent": "anx_network_bridge", "badges": ["library"] } }
+}

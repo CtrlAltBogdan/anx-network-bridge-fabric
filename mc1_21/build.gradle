@@ -1,0 +1,10 @@
+// Minecraft 1.21 – 1.21.11: compiled with Mojang names, remapped to intermediary by Loom.
+plugins { id 'net.fabricmc.fabric-loom-remap' }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.property('minecraft_1_21')}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${rootProject.property('loader')}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.property('fabric_api_1_21')}"
+}
+tasks.withType(JavaCompile).configureEach { options.release = 21 }

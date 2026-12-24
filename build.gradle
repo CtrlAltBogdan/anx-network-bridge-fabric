@@ -1,0 +1,101 @@
+// ANX Network Bridge for Fabric. One jar for every supported Minecraft version: the agent core is in the outer jar,
+// the game-facing class is compiled once per generation and nested; Fabric Loader loads the one that fits.
+plugins {
+    id 'java'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+group = 'run.anx'
+def releaseVersion = version.toString()
+
+sourceSets {
+    main { java.srcDirs = ['core/src/main/java']; resources.srcDirs = ['src/main/resources'] }
+    test.java.srcDirs = ['core/src/test/java']
+}
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+
+allprojects {
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs += ['-Xlint:all,-classfile,-processing', '-Werror']
+    }
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+    tasks.withType(ProcessResources).configureEach {
+        inputs.property 'version', releaseVersion
+        filesMatching('fabric.mod.json') { expand version: releaseVersion }
+    }
+}
+
+subprojects {
+    version = releaseVersion
+    afterEvaluate {
+        sourceSets.main.java.srcDirs = [rootProject.file('src/main/java')]
+        sourceSets.main.resources.srcDirs = [file('resources')]
+        dependencies { compileOnly rootProject.sourceSets.main.output }
+    }
+}
+
+def nested = [mc1_21: 'remapJar', mc26: 'jar']
+tasks.named('jar') {
+    archiveBaseName = 'anx-network-bridge-fabric'
+    manifest.attributes('Implementation-Title': 'ANX Network Bridge for Fabric', 'Implementation-Version': releaseVersion)
+    nested.each { name, task ->
+        from(provider { project(":$name").tasks.named(task).flatMap { it.archiveFile } }) {
+            into 'META-INF/jars'
+            rename { "anx-network-bridge-${name}.jar" }
+        }
+    }
+}
+
+def lock = new Properties()
+file('core.lock').withInputStream { lock.load(it) }
+
+tasks.register('verifyCoreLock') {
+    group = 'verification'
+    inputs.files(fileTree('core/src'))
+    inputs.file('core.lock')
+    doLast {
+        def actual = providers.exec { commandLine 'sh', 'scripts/core-tree-hash.sh', 'core' }.standardOutput.asText.get().trim()
+        def expected = lock.getProperty('core.treeSha256')
+        if (actual != expected) throw new GradleException("Vendored core hash is ${actual}, expected ${expected}; run scripts/update-core.sh ${lock.getProperty('core.tag')}")
+    }
+}
+
+tasks.register('checkVersion') {
+    group = 'verification'
+    inputs.files('gradle.properties', 'core/src/main/java/run/anx/bridge/Agent.java')
+    doLast {
+        def match = file('core/src/main/java/run/anx/bridge/Agent.java').text =~ /VERSION = "([^"]+)"/
+        if (!match.find() || match.group(1) != releaseVersion) throw new GradleException("Agent.VERSION does not match project version ${releaseVersion}")
+    }
+}
+
+tasks.register('selfTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free core integration and smoke tests'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'run.anx.bridge.CoreSelfTest'
+}
+
+tasks.register('verifyDistribution') {
+    group = 'verification'
+    dependsOn tasks.named('jar')
+    doLast {
+        def files = zipTree(tasks.named('jar').get().archiveFile.get().asFile)
+        def outer = files.matching { include 'fabric.mod.json' }.singleFile.text
+        if (!outer.contains("\"version\": \"${releaseVersion}\"")) throw new GradleException('fabric.mod.json has another version')
+        if (files.matching { include 'run/anx/bridge/Agent.class' }.empty) throw new GradleException('The agent core is missing')
+        nested.keySet().each { name ->
+            def inner = zipTree(files.matching { include "META-INF/jars/anx-network-bridge-${name}.jar" }.singleFile)
+            if (inner.matching { include 'run/anx/bridge/fabric/FabricBridge.class' }.empty) throw new GradleException("${name} has no adapter")
+            if (!inner.matching { include 'run/anx/bridge/Agent.class' }.empty) throw new GradleException("${name} contains a second copy of the core")
+        }
+    }
+}
+
+tasks.named('test') { failOnNoDiscoveredTests = false }
+tasks.named('check') { dependsOn 'verifyCoreLock', 'checkVersion', 'selfTest', 'verifyDistribution' }
