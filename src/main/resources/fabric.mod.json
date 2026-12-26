@@ -3,7 +3,7 @@
   "id": "anx_network_bridge",
   "version": "${version}",
   "name": "ANX Network Bridge",
-  "description": "Official anx.run agent: player counts, address proofs and vote rewards for your server.",
+  "description": "Официальный агент anx.run: онлайн, подтверждение адреса, награды за голоса. / Official anx.run agent: player counts, address proofs and vote rewards for your server.",
   "authors": ["anx.run"],
   "contact": {
     "homepage": "https://anx.run/plugins/anx-network-bridge"

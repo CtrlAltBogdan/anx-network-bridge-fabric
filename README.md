@@ -16,8 +16,8 @@ Every build runs on real servers in GitHub Actions: Minecraft 1.21.1, 1.21.11, 2
 
 ## Install
 
-1. Download `anx-network-bridge-fabric-1.2.0.jar` from [Releases](https://github.com/CtrlAltBogdan/anx-network-bridge-fabric/releases) or [anx.run/downloads](https://anx.run/downloads#fabric).
-2. Compare `sha256sum anx-network-bridge-fabric-1.2.0.jar` with the checksum on that page.
+1. Download `anx-network-bridge-fabric-1.3.0.jar` from [Releases](https://github.com/CtrlAltBogdan/anx-network-bridge-fabric/releases) or [anx.run/downloads](https://anx.run/downloads#fabric).
+2. Compare `sha256sum anx-network-bridge-fabric-1.3.0.jar` with the checksum on that page.
 3. Copy the jar to the `mods/` directory of the server and restart it.
 4. Run `anx pair <code>` in the server console. The credential is written to `config/anx-network-bridge/identity.key`.
 5. Review `config/anx-network-bridge/config.yml`. The whole server is one mode: map it with `[local]`. Then run `anx reload`.
@@ -60,11 +60,22 @@ only: it sends no measurements and expires about a day after the check. To send 
 
 When the API is unavailable, at most 10 recent measurements (no older than four minutes) are kept and sent later in order.
 
+## Language of the messages
+
+The mod writes to the console and answers players in Russian or in English. The owner chooses: `anx.language: ru` or `anx.language: en` in
+`config.yml`, then `anx reload`. Without that line it is Russian.
+
+Every setting in `config.yml` is described in both languages. An existing file is never changed, so after an update the complete sample with
+its descriptions lies next to it: `config.example.yml`.
+
+A console that cannot show Cyrillic letters gets English, players are still answered in the chosen language. To see Russian in the console,
+start Java with `-Dstdout.encoding=UTF-8` or set `LANG=C.UTF-8`.
+
 ## Build and test
 
 ```sh
 ./gradlew clean build
-scripts/server-test.py fabric 1.21.1 build/libs/anx-network-bridge-fabric-1.2.0.jar
+scripts/server-test.py fabric 1.21.1 build/libs/anx-network-bridge-fabric-1.3.0.jar
 ```
 
 Use JDK 25 to run the build. It compiles with warnings treated as errors, runs the core integration test, checks the core lock and
